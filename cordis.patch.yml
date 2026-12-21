@@ -1,0 +1,8 @@
+- insert:
+    - id: perrylink-cal-bridge
+      name: 'dsh-cal'
+      config:
+        enabled: true
+        readOnly: true
+        defaultTimeZone: Asia/Shanghai
+        maxSummaryBytes: 8192

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128" role="img" aria-label="PerryLink Calendar Bridge">
+  <rect width="128" height="128" rx="28" fill="#0b1020"/>
+  <rect x="10" y="10" width="108" height="108" rx="22" fill="#141b30" stroke="#22d3ee" stroke-width="3"/>
+  <rect x="26" y="34" width="76" height="66" rx="8" fill="#1e293b" stroke="#67e8f9" stroke-width="3"/>
+  <path d="M26 52h76M46 24v18M82 24v18" stroke="#67e8f9" stroke-width="4" stroke-linecap="round"/>
+  <rect x="40" y="64" width="16" height="14" rx="3" fill="#22d3ee"/>
+</svg>

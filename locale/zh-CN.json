@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "CalDAV/ICS 日历桥与防误删",
+    "description": "支持 CalDAV 与本地 ICS 双向解析，内置 Windows 时区到 IANA 映射及外部参会人删除四闸防护。"
+  }
+}

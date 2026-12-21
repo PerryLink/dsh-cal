@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Calendar Bridge",
+    "description": "CalDAV and ICS calendar bridge with Windows-to-IANA timezone mapping and 4-gate external-attendee delete protection."
+  }
+}
