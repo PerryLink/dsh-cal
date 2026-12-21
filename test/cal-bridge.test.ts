@@ -1,8 +1,8 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { CalBridgeService } from '../src/core.ts'
-import { assertSafeCalDavUrl, mapWindowsToIanaTimeZone } from '../src/guards.ts'
-import { apply } from '../src/index.ts'
+import { CalBridgeService } from '../lib/core.js'
+import { assertSafeCalDavUrl, mapWindowsToIanaTimeZone } from '../lib/guards.js'
+import { apply } from '../lib/index.js'
 
 test('CLDR Windows timezone mapping converts China Standard Time to Asia/Shanghai', () => {
   assert.equal(mapWindowsToIanaTimeZone('China Standard Time'), 'Asia/Shanghai')
@@ -35,11 +35,11 @@ test('ICS import normalizes Windows TZ and 4-gate delete blocks without approval
 test('SSRF guard blocks internal CalDAV endpoints and readOnly hides write tools', async () => {
   assert.throws(() => assertSafeCalDavUrl(['http', '://169.254.169.254/caldav'].join('')), /E_CAL_SSRF_BLOCKED/)
   const registered: Array<{ name: string }> = []
-  let hook: ((p: { toolName?: string }) => void) | undefined
+  let hook: ((exec: { name: string; arguments?: unknown }, next: () => Promise<{ kind: 'allow' }>) => unknown) | undefined
   await apply({
     tools: { register: (t: { name: string }) => registered.push(t) },
-    on: (ev: string, fn: (p: { toolName?: string }) => void) => { if (ev === 'tools/pre-execute') hook = fn },
+    on: (ev: string, fn: (...args: any[]) => unknown) => { if (ev === 'tools/pre-execute') hook = fn as typeof hook },
   } as never)
   assert.deepEqual(registered.map((t) => t.name), ['cal_list_calendars', 'cal_query_events', 'cal_free_busy'])
-  assert.throws(() => hook?.({ toolName: 'cal_delete_event' }), /E_CAL_PREEXEC_BLOCKED/)
+  await assert.rejects(async () => await hook?.({ name: 'cal_delete_event', arguments: {} }, async () => ({ kind: 'allow' as const })), /E_CAL_PREEXEC_BLOCKED/)
 })

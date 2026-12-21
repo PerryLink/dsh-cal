@@ -1,4 +1,4 @@
-import { defineTool } from '@deepseek-ai/dsh-tools'
+import { defineTool as baseDefineTool, type InferArgs, type ParameterSchemaSpec, type ToolDefinition, type ValueSchemaSpec } from '@deepseek-ai/dsh-tools'
 import type { Context } from '@deepseek-ai/cordis'
 import {
   CalBridgeError,
@@ -13,6 +13,18 @@ export * from './contracts.js'
 export * from './core.js'
 export * from './guards.js'
 
+type TextBlock = { type: 'text'; text: string }
+
+function defineTool<S extends ParameterSchemaSpec, R>(options: {
+  name: string
+  description: string
+  parameters: S
+  output: { schema: ValueSchemaSpec; render: (args: InferArgs<S>, value: any) => TextBlock[] }
+  execute: (args: InferArgs<S>, exec?: any) => Promise<R>
+}): ToolDefinition {
+  return baseDefineTool(options as never)
+}
+
 export const name = 'dsh-cal'
 export const inject = {
   required: ['tools'] as const,
@@ -20,8 +32,6 @@ export const inject = {
 }
 
 export interface CalBridgeContext extends Context {
-  effect?: (fn: () => (() => void) | void) => void
-  on?: (event: string, listener: (payload: { toolName?: string }) => void) => void
   approval?: ApprovalGate
 }
 
@@ -114,16 +124,17 @@ export async function apply(
   const service = new CalBridgeService(config)
   if (!config.enabled) return service
 
-  ctx.on?.('tools/pre-execute', (payload) => {
-    if (payload.toolName && WRITE_TOOLS.has(payload.toolName) && config.readOnly) {
-      throw new CalBridgeError('E_CAL_PREEXEC_BLOCKED', `tools/pre-execute blocked ${payload.toolName} in readOnly mode`)
+  ctx.on?.('tools/pre-execute', async (exec, next) => {
+    if (exec.name && WRITE_TOOLS.has(exec.name) && config.readOnly) {
+      throw new CalBridgeError('E_CAL_PREEXEC_BLOCKED', `tools/pre-execute blocked ${exec.name} in readOnly mode`)
     }
+    return next()
   })
 
   const registerAll = () => {
     for (const tool of createTools(service, config, ctx.approval)) ctx.tools.register(tool)
   }
-  if (typeof ctx.effect === 'function') ctx.effect(() => { registerAll() })
+  if (typeof ctx.effect === 'function') ctx.effect(() => { registerAll(); return () => {} })
   else registerAll()
   return service
 }
