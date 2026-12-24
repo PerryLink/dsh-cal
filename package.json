@@ -1,6 +1,6 @@
 {
   "name": "dsh-cal",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "CalDAV and ICS calendar bridge for DeepSeek Harness: built-in CLDR Windows-to-IANA timezone mapping, free/busy queries, and 4-gate protection against accidental external-attendee event deletion.",
   "type": "module",
   "main": "./lib/index.js",
@@ -68,13 +68,14 @@
     ],
     "compatibility": {
       "dshVersions": [
-        "0.3.0-rc.4"
+        "0.3.0-rc.4",
+        "0.4.0-alpha.1"
       ]
     }
   },
   "engines": {
     "node": ">=24.9.0 <25",
-    "dsh": ">=0.3.0-rc.4 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0"
   },
   "packageManager": "pnpm@11.28.5",
   "scripts": {
@@ -109,12 +110,12 @@
     "access": "public"
   },
   "peerDependencies": {
-    "@deepseek-ai/cordis": "^4.2.1",
-    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4 <0.4.0-0"
+    "@deepseek-ai/cordis": "^4.2.1 || ~4.2.2-alpha.3",
+    "@deepseek-ai/dsh-tools": ">=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0"
   },
   "devDependencies": {
-    "@deepseek-ai/cordis": "4.2.1",
-    "@deepseek-ai/dsh-tools": "0.3.0-rc.4",
+    "@deepseek-ai/cordis": "4.2.2-alpha.3",
+    "@deepseek-ai/dsh-tools": "0.4.0-alpha.1",
     "@types/node": "^24.0.0",
     "typescript": "7.0.2"
   }
