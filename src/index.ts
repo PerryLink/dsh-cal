@@ -26,10 +26,7 @@ function defineTool<S extends ParameterSchemaSpec, R>(options: {
 }
 
 export const name = 'dsh-cal'
-export const inject = {
-  required: ['tools'] as const,
-  optional: ['perrylinkSecret', 'approval'] as const,
-}
+export const inject = ['tools'] as const
 
 export interface CalBridgeContext extends Context {
   approval?: ApprovalGate
@@ -119,10 +116,10 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
 export async function apply(
   ctx: CalBridgeContext,
   rawConfig: Partial<CalBridgeConfig> = {},
-): Promise<CalBridgeService> {
+): Promise<void> {
   const config: CalBridgeConfig = { ...DEFAULT_CAL_BRIDGE_CONFIG, ...rawConfig }
   const service = new CalBridgeService(config)
-  if (!config.enabled) return service
+  if (!config.enabled) return
 
   ctx.on?.('tools/pre-execute', async (exec, next) => {
     if (exec.name && WRITE_TOOLS.has(exec.name) && config.readOnly) {
@@ -132,9 +129,8 @@ export async function apply(
   })
 
   const registerAll = () => {
-    for (const tool of createTools(service, config, ctx.approval)) ctx.tools.register(tool)
+    for (const tool of createTools(service, config, ctx.get('approval'))) ctx.tools.register(tool)
   }
   if (typeof ctx.effect === 'function') ctx.effect(() => { registerAll(); return () => {} })
   else registerAll()
-  return service
 }
