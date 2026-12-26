@@ -12,14 +12,17 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · Zero runt
 
 ## Overview
 
-`dsh-cal` (Cordis Row ID: `perrylink-cal-bridge`) connects DeepSeek Harness to CalDAV servers and local `.ics` calendar files. It ships a built-in CLDR Windows-to-IANA timezone table (normalizing names such as `China Standard Time` to `Asia/Shanghai`), enforces three-layer read-only defaults exposing only three read tools, authenticates via `dsh-keyseam`, and guards external-attendee deletions with a four-gate Fail-Closed approval workflow.
+`dsh-cal` connects DeepSeek Harness to CalDAV servers and local `.ics` calendar files. It ships a built-in CLDR Windows-to-IANA timezone table (normalizing names such as `China Standard Time` to `Asia/Shanghai`), enforces three-layer read-only defaults exposing only three read tools, authenticates via `dsh-keyseam`, and guards external-attendee deletions with a four-gate Fail-Closed approval workflow.
 
 ## Quick Start
+
+> **Before You Start**: Local `.ics` files work without extra credentials; CalDAV servers require storing your credential handle in `dsh-keyseam` first (`perrylinkSecret`). Defaults to `readOnly: true`.
 
 Install the plugin and add its profile patch (`cordis.patch.yml`):
 
 ```bash
-dsh plugin install dsh-cal
+dsh plugin --profile <name> add dsh-cal
+# Replace <name> with `desktop` (DSH Desktop) or `web` (CLI/Web)
 ```
 
 ```yaml
@@ -33,7 +36,7 @@ dsh plugin install dsh-cal
         maxSummaryBytes: 8192
 ```
 
-Use `cal_list_calendars`, `cal_query_events`, and `cal_free_busy` in read-only mode right away; switch `readOnly: false` only when you want approval-gated event creation, updates, or deletion.
+**First prompt to try**: `List my calendars and check my free/busy slots for tomorrow` (calls `cal_list_calendars` / `cal_free_busy`; switch `readOnly: false` only when you want approval-gated event creation, updates, or deletion).
 
 ## Core Capabilities
 
@@ -72,7 +75,7 @@ Configurable options are `enabled` (`true`), `readOnly` (`true`), `defaultTimeZo
 
 - **DeepSeek Harness**: `>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**: `>=24.9.0 <25`
-- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
+- **Peer dependencies**: `@deepseek-ai/cordis ^4.2.1`, `@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **Runtime dependencies**: None (zero dependencies)
 
 ## Extensions & Advanced Usage

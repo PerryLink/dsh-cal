@@ -8,6 +8,7 @@ import {
 } from './contracts.js'
 import { CalBridgeService } from './core.js'
 import { clampSummary } from './guards.js'
+import { formatSetupHintText, toStructuredSetupHint, type SetupHintPayload } from './internal/setup-hint.js'
 
 export * from './contracts.js'
 export * from './core.js'
@@ -40,8 +41,26 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
     name: 'cal_list_calendars',
     description: 'List configured CalDAV and local ICS calendars.',
     parameters: {},
-    output: { schema: { type: 'object', additionalProperties: true }, render: (_a, v: { calendars: unknown[] }) => text(`${v.calendars.length} calendar(s).`) },
-    async execute() { return { calendars: service.listCalendars() } },
+    output: {
+      schema: { type: 'object', additionalProperties: true },
+      render: (_a, v: { calendars: unknown[]; setupHint?: SetupHintPayload }) =>
+        text(v.calendars.length > 0 ? `${v.calendars.length} calendar(s).` : (v.setupHint ? formatSetupHintText(v.setupHint) : '0 calendar(s).')),
+    },
+    async execute() {
+      const calendars = service.listCalendars()
+      if (calendars.length === 0) {
+        return {
+          calendars,
+          setupHint: toStructuredSetupHint({
+            code: 'E_CAL_NO_CALENDARS',
+            summary: '当前尚未挂载任何 CalDAV 或本地 ICS 日历。',
+            nextAction: '先配置本地 ICS 日历或配合 dsh-keyseam 添加 CalDAV 凭据后再查询日程。',
+            yamlSnippet: 'dsh plugin --profile <name> add dsh-keyseam',
+          }),
+        }
+      }
+      return { calendars }
+    },
   })
 
   const queryEvents = defineTool({
@@ -123,7 +142,15 @@ export async function apply(
 
   ctx.on?.('tools/pre-execute', async (exec, next) => {
     if (exec.name && WRITE_TOOLS.has(exec.name) && config.readOnly) {
-      throw new CalBridgeError('E_CAL_PREEXEC_BLOCKED', `tools/pre-execute blocked ${exec.name} in readOnly mode`)
+      throw new CalBridgeError(
+        'E_CAL_PREEXEC_BLOCKED',
+        formatSetupHintText({
+          code: 'E_CAL_PREEXEC_BLOCKED',
+          summary: `tools/pre-execute blocked ${exec.name} in readOnly mode.`,
+          nextAction: '在 dsh-cal 配置中设置 readOnly: false 并重启 profile，再通过审批执行日程写入。',
+          yamlSnippet: 'config:\n  readOnly: false',
+        }),
+      )
     }
     return next()
   })

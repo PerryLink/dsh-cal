@@ -12,14 +12,14 @@ DSH `>=0.4.0-alpha.1 <0.5.0-0` · Node `>=24.9.0 <25` · Apache-2.0 · 零运行
 
 ## 简介
 
-`dsh-cal`（Cordis Row ID：`perrylink-cal-bridge`）为 DeepSeek Harness 提供 CalDAV 与本地 `.ics` 日历双向解析能力。内置 CLDR Windows 时区名到 IANA 时区的映射表（如 `China Standard Time` → `Asia/Shanghai`），默认开启三层只读保护仅暴露 3 个查询工具，凭证通过 `dsh-keyseam` 注入，并在删除含外部参会人的日程时执行四闸防误删审批。
+`dsh-cal` 为 DeepSeek Harness 提供 CalDAV 与本地 `.ics` 日历双向解析能力。内置 CLDR Windows 时区名到 IANA 时区的映射表（如 `China Standard Time` → `Asia/Shanghai`），默认开启三层只读保护仅暴露 3 个查询工具，凭证通过 `dsh-keyseam` 注入，并在删除含外部参会人的日程时执行四闸防误删审批。
 
 ## 快速上手
 
 安装插件并在 Profile 中引入 `cordis.patch.yml`：
 
 ```bash
-dsh plugin install dsh-cal
+dsh plugin --profile <name> add dsh-cal
 ```
 
 ```yaml
@@ -33,7 +33,7 @@ dsh plugin install dsh-cal
         maxSummaryBytes: 8192
 ```
 
-默认即可使用 `cal_list_calendars`、`cal_query_events` 与 `cal_free_busy`；仅在需要新建、修改或删除日程时再将 `readOnly` 设为 `false`。
+默认即可使用 `cal_list_calendars`、`cal_query_events` 与 `cal_free_busy`（例如直接发送：“用 `cal_list_calendars` 列出我的日历并查询本周日程”）；本地 `.ics` 文件零凭据可用，远程 CalDAV 服务请先安装配置 `dsh-keyseam`。仅在需要新建、修改或删除日程时再将 `readOnly` 设为 `false`。
 
 ## 核心能力
 
@@ -72,7 +72,7 @@ dsh plugin install dsh-cal
 
 - **DeepSeek Harness**：`>=0.4.0-alpha.1 <0.5.0-0`
 - **Node.js**：`>=24.9.0 <25`
-- **对等依赖**：`@deepseek-ai/cordis ^4.2.1`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0`
+- **对等依赖**：`@deepseek-ai/cordis ^4.2.1`、`@deepseek-ai/dsh-tools >=0.3.0-rc.4 <0.4.0-0 || >=0.4.0-alpha.1 <0.5.0-0`
 - **运行时依赖**：无（零依赖）
 
 ## 扩展与进阶
