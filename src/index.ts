@@ -9,6 +9,7 @@ import {
 import { CalBridgeService } from './core.js'
 import { clampSummary } from './guards.js'
 import { formatSetupHintText, toStructuredSetupHint, type SetupHintPayload } from './internal/setup-hint.js'
+import { isFiberLive } from '@perrylink/dsh-core/runtime/lifecycle'
 
 export * from './contracts.js'
 export * from './core.js'
@@ -229,8 +230,8 @@ export async function apply(
   ctx: CalBridgeContext,
   rawConfig: Partial<CalBridgeConfig> = {},
 ): Promise<void> {
+  if (!isFiberLive(ctx)) return
   const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
-  if (fiber?.isDisposed || fiber?.signal?.aborted) return
   const config: CalBridgeConfig = { ...DEFAULT_CAL_BRIDGE_CONFIG, ...rawConfig }
   const service = new CalBridgeService(config)
   if (!config.enabled) return
