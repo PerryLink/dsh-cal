@@ -21,6 +21,7 @@ function defineTool<S extends ParameterSchemaSpec, R>(options: {
   description: string
   parameters: S
   output: { schema: ValueSchemaSpec; render: (args: InferArgs<S>, value: any) => TextBlock[] }
+  isConcurrencySafe?: (args: InferArgs<S>) => boolean
   execute: (args: InferArgs<S>, exec?: any) => Promise<R>
 }): ToolDefinition {
   return baseDefineTool(options as never)
@@ -36,13 +37,60 @@ export interface CalBridgeContext extends Context {
 const WRITE_TOOLS = new Set(['cal_create_event', 'cal_update_event', 'cal_delete_event'])
 const text = (v: string) => [{ type: 'text' as const, text: clampSummary(v) }]
 
+const SETUP_HINT_SCHEMA: ValueSchemaSpec = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    code: { type: 'string' },
+    summary: { type: 'string' },
+    nextAction: { type: 'string' },
+    yamlSnippet: { type: 'string' },
+    docUrl: { type: 'string' },
+  },
+}
+
+const CALENDAR_META_SCHEMA: ValueSchemaSpec = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    calendarId: { type: 'string' },
+    displayName: { type: 'string' },
+    source: { type: 'string' },
+    readOnly: { type: 'boolean' },
+    timeZone: { type: 'string' },
+  },
+}
+
+const EVENT_RECORD_SCHEMA: ValueSchemaSpec = {
+  type: 'object',
+  additionalProperties: false,
+  properties: {
+    uid: { type: 'string' },
+    calendarId: { type: 'string' },
+    summary: { type: 'string' },
+    startIso: { type: 'string' },
+    endIso: { type: 'string' },
+    timeZone: { type: 'string' },
+    attendees: { type: 'array', items: { type: 'string' } },
+    location: { type: 'string' },
+  },
+}
+
 export function createTools(service: CalBridgeService, config: CalBridgeConfig, approval?: ApprovalGate) {
   const listCalendars = defineTool({
     name: 'cal_list_calendars',
     description: 'List configured CalDAV and local ICS calendars.',
     parameters: {},
+    isConcurrencySafe: () => true,
     output: {
-      schema: { type: 'object', additionalProperties: true },
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          calendars: { type: 'array', items: CALENDAR_META_SCHEMA },
+          setupHint: SETUP_HINT_SCHEMA,
+        },
+      },
       render: (_a, v: { calendars: unknown[]; setupHint?: SetupHintPayload }) =>
         text(v.calendars.length > 0 ? `${v.calendars.length} calendar(s).` : (v.setupHint ? formatSetupHintText(v.setupHint) : '0 calendar(s).')),
     },
@@ -67,7 +115,17 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
     name: 'cal_query_events',
     description: 'Query calendar events with Windows-to-IANA normalized timezones.',
     parameters: { calendarId: { type: 'string' }, keyword: { type: 'string' } },
-    output: { schema: { type: 'object', additionalProperties: true }, render: (_a, v: { events: unknown[] }) => text(`Found ${v.events.length} event(s).`) },
+    isConcurrencySafe: () => true,
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          events: { type: 'array', items: EVENT_RECORD_SCHEMA },
+        },
+      },
+      render: (_a, v: { events: unknown[] }) => text(`Found ${v.events.length} event(s).`),
+    },
     async execute(args) { return { events: service.queryEvents(args) } },
   })
 
@@ -75,7 +133,31 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
     name: 'cal_free_busy',
     description: 'Check free/busy slots in an ISO time window.',
     parameters: { startIso: { type: 'string', required: true }, endIso: { type: 'string', required: true } },
-    output: { schema: { type: 'object', additionalProperties: true }, render: (_a, v: { isFree: boolean }) => text(`Window free=${v.isFree}`) },
+    isConcurrencySafe: () => true,
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          startIso: { type: 'string' },
+          endIso: { type: 'string' },
+          busySlots: {
+            type: 'array',
+            items: {
+              type: 'object',
+              additionalProperties: false,
+              properties: {
+                uid: { type: 'string' },
+                startIso: { type: 'string' },
+                endIso: { type: 'string' },
+              },
+            },
+          },
+          isFree: { type: 'boolean' },
+        },
+      },
+      render: (_a, v: { isFree: boolean }) => text(`Window free=${v.isFree}`),
+    },
     async execute(args) { return service.freeBusy(args.startIso, args.endIso) },
   })
 
@@ -90,7 +172,7 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
       timeZone: { type: 'string' },
       attendees: { type: 'array', items: { type: 'string' } },
     },
-    output: { schema: { type: 'object', additionalProperties: true }, render: (_a, v: { uid: string }) => text(`Created event ${v.uid}`) },
+    output: { schema: EVENT_RECORD_SCHEMA, render: (_a, v: { uid: string }) => text(`Created event ${v.uid}`) },
     async execute(args) {
       return service.createEvent(
         {
@@ -115,7 +197,7 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
       startIso: { type: 'string' },
       endIso: { type: 'string' },
     },
-    output: { schema: { type: 'object', additionalProperties: true }, render: (_a, v: { uid: string }) => text(`Updated event ${v.uid}`) },
+    output: { schema: EVENT_RECORD_SCHEMA, render: (_a, v: { uid: string }) => text(`Updated event ${v.uid}`) },
     async execute(args) { return service.updateEvent(args.uid, args, approval) },
   })
 
@@ -123,7 +205,18 @@ export function createTools(service: CalBridgeService, config: CalBridgeConfig, 
     name: 'cal_delete_event',
     description: 'Delete a calendar event using 4-gate external-attendee protection and Fail-Closed ctx.approval.',
     parameters: { uid: { type: 'string', required: true }, sendCancellationNotice: { type: 'boolean' } },
-    output: { schema: { type: 'object', additionalProperties: true }, render: (_a, v: { uid: string }) => text(`Deleted event ${v.uid}`) },
+    output: {
+      schema: {
+        type: 'object',
+        additionalProperties: false,
+        properties: {
+          deleted: { type: 'boolean' },
+          uid: { type: 'string' },
+          sendCancellationNotice: { type: 'boolean' },
+        },
+      },
+      render: (_a, v: { uid: string }) => text(`Deleted event ${v.uid}`),
+    },
     async execute(args) { return service.deleteEvent(args.uid, Boolean(args.sendCancellationNotice), approval) },
   })
 
@@ -136,11 +229,14 @@ export async function apply(
   ctx: CalBridgeContext,
   rawConfig: Partial<CalBridgeConfig> = {},
 ): Promise<void> {
+  const fiber = (ctx as { fiber?: { isDisposed?: boolean; signal?: AbortSignal } }).fiber
+  if (fiber?.isDisposed || fiber?.signal?.aborted) return
   const config: CalBridgeConfig = { ...DEFAULT_CAL_BRIDGE_CONFIG, ...rawConfig }
   const service = new CalBridgeService(config)
   if (!config.enabled) return
 
   ctx.on?.('tools/pre-execute', async (exec, next) => {
+    if (fiber?.isDisposed || fiber?.signal?.aborted) return next()
     if (exec.name && WRITE_TOOLS.has(exec.name) && config.readOnly) {
       throw new CalBridgeError(
         'E_CAL_PREEXEC_BLOCKED',
