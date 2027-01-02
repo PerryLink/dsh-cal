@@ -1,6 +1,6 @@
 {
   "name": "dsh-cal",
-  "version": "0.1.2",
+  "version": "0.1.3",
   "description": "CalDAV and ICS calendar bridge for DeepSeek Harness: built-in CLDR Windows-to-IANA timezone mapping, free/busy queries, and 4-gate protection against accidental external-attendee event deletion.",
   "type": "module",
   "main": "./lib/index.js",
